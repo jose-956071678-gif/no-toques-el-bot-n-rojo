@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>No Toques el Botón Rojo — V2.2</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(145deg,#0d1016,#1c222d);color:#fff;display:flex;justify-content:center}
+.game{width:min(100%,560px);min-height:100vh;padding:16px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.brand{font-size:19px;font-weight:900}
+.score{text-align:right}.score small{display:block;color:#9da6b5;font-size:10px}.score b{font-size:25px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.stat{background:#202733;border-radius:13px;padding:8px 4px;text-align:center}.stat span{display:block;color:#9da6b5;font-size:9px;text-transform:uppercase}.stat strong{font-size:16px}
+.target{background:#fff;color:#15171c;border-radius:15px;text-align:center;padding:9px;margin-bottom:10px;font-weight:900;font-size:15px}
+.target b{font-size:18px}
+.arena{position:relative;flex:1;min-height:570px;border-radius:24px;background:#f3f4f6;overflow:hidden;box-shadow:0 15px 45px rgba(0,0,0,.3)}
+.hint{position:absolute;top:10px;left:0;right:0;text-align:center;color:#6b7079;font-size:10px;font-weight:700;z-index:1}
+.button{position:absolute;width:68px;height:68px;border:0;border-radius:50%;box-shadow:0 7px 15px rgba(0,0,0,.22);cursor:pointer;touch-action:manipulation;transition:transform .07s,opacity .12s}
+.button:active{transform:scale(.88)}
+.good{animation:goodPop .22s ease-out}@keyframes goodPop{50%{transform:scale(1.22);filter:brightness(1.2)}100%{transform:scale(1)}}
+.arena.goodFlash{animation:arenaGood .22s ease-out}@keyframes arenaGood{50%{box-shadow:0 0 0 5px rgba(32,199,106,.28),0 15px 45px rgba(0,0,0,.3)}}
+.arena.badFlash{animation:arenaBad .45s ease-out}@keyframes arenaBad{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.levelUp{position:absolute;left:50%;top:48%;z-index:7;transform:translate(-50%,-50%);font-size:34px;font-weight:900;pointer-events:none;opacity:0;text-shadow:0 3px 10px rgba(0,0,0,.35);white-space:nowrap}.levelUp.show{animation:levelUp .8s ease-out}@keyframes levelUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}65%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.float{position:absolute;z-index:8;font-size:22px;font-weight:900;pointer-events:none;animation:floatUp .65s ease-out forwards}@keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1}100%{opacity:0;transform:translateY(-48px) scale(1.08)}}
+.green{background:#20c76a}.red{background:#e83d4d}.blue{background:#3485f4}.yellow{background:#f4c52d}.purple{background:#9955dc}.orange{background:#f47c27}
+.overlay{position:absolute;inset:0;background:rgba(12,15,21,.91);z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px}
+.card{width:100%;max-width:390px}
+h1{font-size:37px;line-height:.98;margin:8px 0 13px}.sub{color:#c2c8d2;line-height:1.45;margin-bottom:20px}
+.play{width:100%;border:0;border-radius:15px;padding:16px;font-size:18px;font-weight:900;background:#fff;color:#111;cursor:pointer}
+.big{font-size:54px;font-weight:900;margin:4px 0 14px}.message{font-size:22px;font-weight:900;margin:8px 0}
+.hidden{display:none}.footer{text-align:center;color:#727b89;font-size:9px;margin-top:8px}
+.progress{height:4px;background:#29303b;border-radius:9px;margin-bottom:8px;overflow:hidden}.progress i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;transition:width .05s linear}
+</style>
+
+<style>
+.v22-difficulty{margin:-4px 0 8px;padding:7px 10px;border-radius:11px;background:#202733;text-align:center;font-size:11px;font-weight:900}
+.v22-difficulty span{color:#9da6b5;font-size:9px;text-transform:uppercase;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="top">
+    <div class="brand">🎯 REACCIÓN</div>
+    <div class="score"><small>PUNTOS</small><b id="score">0</b></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Nivel</span><strong id="level">1</strong></div>
+    <div class="stat"><span>Racha</span><strong id="streak">0 🔥</strong></div>
+    <div class="stat"><span>Aciertos</span><strong id="hits">0</strong></div>
+    <div class="stat"><span>Récord</span><strong id="best">0</strong></div>
+  </div>
+
+  <div class="v22-difficulty"><span>DIFICULTAD</span><b id="v22Diff">FÁCIL</b></div>
+  <div class="target" id="target">🎯 TOCA EL <b style="color:#20a95a">VERDE</b></div>
+  <div class="progress"><i id="timer"></i></div>
+
+  <div class="arena" id="arena">
+    <div class="hint">Encuentra el color objetivo antes de que se acabe el tiempo</div><div class="levelUp" id="levelUp"></div>
+    <button class="button green"></button>
+    <button class="button red"></button>
+    <button class="button blue"></button>
+    <button class="button yellow"></button>
+    <button class="button purple"></button>
+    <button class="button orange"></button>
+
+    <div class="overlay" id="start">
+      <div class="card">
+        <div style="font-size:62px">🎯</div>
+        <h1>NO TOQUES<br>EL BOTÓN ROJO</h1>
+        <div class="sub">Encuentra el color indicado. Cada nivel añade colores y reduce el tiempo. ¿Hasta dónde llegas?</div>
+        <button class="play" id="startBtn">JUGAR</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameover">
+      <div class="card">
+        <div style="font-size:55px">💥</div>
+        <div class="message" id="endMessage">¡SE ACABÓ EL TIEMPO!</div>
+        <div style="color:#aeb5c2">Tu puntuación</div>
+        <div class="big" id="finalScore">0</div>
+        <div class="sub" id="recordMessage"></div>
+        <button class="play" id="againBtn">🔄 INTENTAR DE NUEVO</button>
+      </div>
+    </div>
+  </div>
+  <div class="footer">V2.2 · Juego de reacción</div>
+</div>
+
+<script>
+const arena=document.getElementById('arena');
+const buttons=[...arena.querySelectorAll('.button')];
+const targetEl=document.getElementById('target'), timerEl=document.getElementById('timer');
+const scoreEl=document.getElementById('score'), levelEl=document.getElementById('level');
+const streakEl=document.getElementById('streak'), hitsEl=document.getElementById('hits'), bestEl=document.getElementById('best');
+const start=document.getElementById('start'), gameover=document.getElementById('gameover');
+const finalScore=document.getElementById('finalScore'), recordMessage=document.getElementById('recordMessage'), endMessage=document.getElementById('endMessage');
+const levelUp=document.getElementById('levelUp');
+let audioCtx=null;
+function audio(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended')audioCtx.resume(); return audioCtx}
+function tone(freq,duration=.08,type='sine',volume=.045){try{const c=audio(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration)}catch(e){}}
+function successSound(){tone(620,.07,'sine',.04);setTimeout(()=>tone(880,.09,'sine',.035),45)}
+function failSound(){tone(170,.18,'sawtooth',.05);setTimeout(()=>tone(95,.22,'sawtooth',.04),70)}
+function levelSound(){tone(520,.08,'triangle',.04);setTimeout(()=>tone(720,.08,'triangle',.04),70);setTimeout(()=>tone(1040,.12,'triangle',.04),140)}
+function pop(text,x,y){const d=document.createElement('div');d.className='float';d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';arena.appendChild(d);setTimeout(()=>d.remove(),700)}
+function levelAnimation(){levelUp.textContent='🔥 NIVEL '+level+' 🔥';levelUp.classList.remove('show');void levelUp.offsetWidth;levelUp.classList.add('show');levelSound()}
+
+const colors=[
+ {name:'VERDE',cls:'green',hex:'#20a95a'},
+ {name:'ROJO',cls:'red',hex:'#d82d3d'},
+ {name:'AZUL',cls:'blue',hex:'#2873dc'},
+ {name:'AMARILLO',cls:'yellow',hex:'#b58b00'},
+ {name:'MORADO',cls:'purple',hex:'#8142bf'},
+ {name:'NARANJA',cls:'orange',hex:'#dc681d'}
+];
+
+let score=0,level=1,streak=0,hits=0,best=Number(localStorage.getItem('reactionBest')||0);
+let target=null,running=false,deadline=0,raf=0;
+bestEl.textContent=best;
+
+function activeCount(){
+  return Math.min(2 + Math.floor((level-1)/2), 6);
+}
+function timeLimit(){
+  return Math.max(380, 1150 - (level-1)*55);
+}
+function size(){
+  return Math.max(43, 70 - (level-1)*2.1);
+}
+function chooseTarget(){
+  const available=colors.slice(0,activeCount());
+  // Alterna colores para evitar que el objetivo sea siempre el mismo.
+  target=available[Math.floor(Math.random()*available.length)];
+  targetEl.innerHTML='🎯 TOCA EL <b style="color:'+target.hex+'">'+target.name+'</b>';
+}
+function move(btn){
+  const pad=10, top=38, s=btn.offsetWidth;
+  const maxX=Math.max(0,arena.clientWidth-s-pad*2);
+  const maxY=Math.max(0,arena.clientHeight-s-pad-top);
+  btn.style.left=(pad+Math.random()*maxX)+'px';
+  btn.style.top=(top+Math.random()*maxY)+'px';
+}
+function place(){
+  buttons.forEach((b,i)=>{b.style.display=i<activeCount()?'block':'none';b.style.width=size()+'px';b.style.height=size()+'px';move(b)});
+  // Reducir solapamientos
+  for(let k=0;k<20;k++){
+    let overlap=false;
+    for(let i=0;i<activeCount();i++)for(let j=i+1;j<activeCount();j++){
+      const a=buttons[i].getBoundingClientRect(),b=buttons[j].getBoundingClientRect();
+      if(Math.hypot(a.left-b.left,a.top-b.top)<size()+6){move(buttons[j]);overlap=true}
+    }
+    if(!overlap)break;
+  }
+}
+function update(){
+ scoreEl.textContent=score;levelEl.textContent=level;streakEl.textContent=streak+' 🔥';hitsEl.textContent=hits;bestEl.textContent=best;
+ const d=document.getElementById('v22Diff');
+ if(d)d.textContent=level>=15?'EXTREMO':level>=10?'DIFÍCIL':level>=6?'RÁPIDO':level>=3?'NORMAL':'FÁCIL';
+}
+function nextRound(){
+ if(!running)return;
+ chooseTarget(); place();
+ deadline=performance.now()+timeLimit();
+ cancelAnimationFrame(raf); raf=requestAnimationFrame(tick);
+}
+function tick(now){
+ if(!running)return;
+ const left=Math.max(0,deadline-now), pct=left/timeLimit();
+ timerEl.style.width=(pct*100)+'%';
+ if(left<=0){lose('¡SE ACABÓ EL TIEMPO!');return}
+ raf=requestAnimationFrame(tick);
+}
+function startGame(){
+ audio(); score=0;level=1;streak=0;hits=0;running=true;
+ start.classList.add('hidden');gameover.classList.add('hidden');
+ nextRound();update();
+}
+function lose(msg){
+ if(!running)return;
+ running=false;cancelAnimationFrame(raf); failSound(); arena.classList.remove('badFlash');void arena.offsetWidth;arena.classList.add('badFlash');
+ buttons.forEach(b=>b.style.display='none');
+ endMessage.textContent=msg;
+ if(score>best){best=score;localStorage.setItem('reactionBest',best);recordMessage.textContent='🏆 ¡NUEVO RÉCORD!';}
+ else recordMessage.textContent='Récord actual: '+best+'. ¿Puedes superarlo?';
+ finalScore.textContent=score;gameover.classList.remove('hidden');timerEl.style.width='0%';update();
+}
+
+buttons.forEach(btn=>{
+ btn.addEventListener('click',()=>{
+   if(!running)return;
+   const cls=btn.classList[1];
+   if(cls!==target.cls){lose('❌ ¡TOCASTE EL COLOR EQUIVOCADO!');return}
+   score+=100+level*25; streak++; hits++; successSound();
+   const r=btn.getBoundingClientRect(),a=arena.getBoundingClientRect(); pop('+'+(100+level*25),r.left-a.left+btn.offsetWidth/3,r.top-a.top); btn.classList.remove('good');void btn.offsetWidth;btn.classList.add('good'); arena.classList.remove('goodFlash');void arena.offsetWidth;arena.classList.add('goodFlash');
+   if(streak%5===0){level++;levelAnimation();}
+   update(); nextRound();
+ });
+});
+document.getElementById('startBtn').onclick=startGame;
+document.getElementById('againBtn').onclick=startGame;
+window.addEventListener('resize',()=>{if(running)place()});
+buttons.forEach(b=>b.style.display='none');
+</script>
+</body>
+</html>
